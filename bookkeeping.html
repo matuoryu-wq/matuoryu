@@ -11888,5 +11888,139 @@ function ksOpen(i,k){
   document.getElementById('exp-panel').scrollIntoView({block:'start'});
 }
 function ksGo(d){ const U=ksUnits(KOSHIKI[ksC]); let i=ksC, k=ksU+d; if(k<0){ if(i===0) return; i--; k=ksUnits(KOSHIKI[i]).length-1; } else if(k>=U.length){ if(i===KOSHIKI.length-1) return; i++; k=0; } ksOpen(i,k); }
-</script><!--/KOSHIKI--></body>
+</script><!--/KOSHIKI--><!--ANNO-->
+<style>
+mark.ua-hl{background:rgba(255,222,70,.55);color:inherit;padding:0;border-radius:0}
+.ua-note::after{content:"✎ " attr(data-ua-note);display:block;margin:6px 0 2px;padding:6px 9px;border-left:3px solid #E07A2E;background:#FFF6EC;color:#8A3D00;font-size:13px;line-height:1.6;font-weight:500;white-space:pre-wrap;border-radius:0 4px 4px 0}
+#ua-bar{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:99999;display:none;gap:6px;padding:7px;background:#1F2A37;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.28)}
+#ua-bar.on{display:flex}
+#ua-bar button{border:0;border-radius:8px;padding:10px 14px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;color:#1F2A37;background:#fff}
+#ua-bar button.ua-mk{background:#FFE36E}
+#ua-bar button.ua-x{background:#E5E7EB}
+#ua-bar button.ua-c{background:#FFD9B8}
+</style>
+<div id="ua-bar" role="toolbar" aria-label="マーカーとコメント">
+  <button type="button" class="ua-mk" data-a="mark">マーカー</button>
+  <button type="button" class="ua-x" data-a="erase">マーカーを消す</button>
+  <button type="button" class="ua-c" data-a="note">コメント</button>
+</div>
+<script>
+// 問題文や解説に、自分でマーカーを引き、コメントを書く。保存先はこのブラウザ（localStorage）
+(function(){
+  const KEY='bk_anno_v1';
+  const BLOCK=/^(P|DIV|LI|TD|TH|DD|DT|H1|H2|H3|H4|H5|H6|SECTION|BLOCKQUOTE|LABEL)$/;
+  let S={hl:{},note:{}};
+  try{ const x=JSON.parse(localStorage.getItem(KEY)||'null'); if(x&&x.hl&&x.note) S=x; }catch(e){}
+  const save=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){} };
+  const hash=s=>{ let h=2166136261; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); } return s.length+':'+(h>>>0).toString(36); };
+  const bar=document.getElementById('ua-bar');
+  const skip=el=>!!(el&&el.closest&&el.closest('#ua-bar,input,textarea,select,button,script,style'));
+  function blockOf(node){
+    let el=node.nodeType===1?node:node.parentElement;
+    while(el&&el!==document.body){ if(BLOCK.test(el.tagName)) return el; el=el.parentElement; }
+    return null;
+  }
+  function textNodes(root){
+    const out=[]; const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement&&n.parentElement.closest('script,style')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
+    while(w.nextNode()) out.push(w.currentNode); return out;
+  }
+  function offsetIn(root,node,off){
+    let pos=0;
+    for(const t of textNodes(root)){ if(t===node) return pos+off; pos+=t.data.length; }
+    if(node.nodeType===1){ // 要素の境界にある選択
+      const r=document.createRange(); r.selectNodeContents(root); r.setEnd(node,off); return r.toString().length;
+    }
+    return -1;
+  }
+  function unwrap(root){
+    root.querySelectorAll('mark.ua-hl').forEach(m=>{ const p=m.parentNode; while(m.firstChild) p.insertBefore(m.firstChild,m); p.removeChild(m); p.normalize(); });
+  }
+  function merge(r){
+    r=r.filter(x=>x[1]>x[0]).sort((a,b)=>a[0]-b[0]); const o=[];
+    for(const x of r){ if(o.length&&x[0]<=o[o.length-1][1]) o[o.length-1][1]=Math.max(o[o.length-1][1],x[1]); else o.push([x[0],x[1]]); }
+    return o;
+  }
+  function paint(root,ranges){
+    let pos=0;
+    for(const t of textNodes(root)){
+      const a=pos,b=pos+t.data.length; pos=b;
+      const hits=ranges.filter(r=>r[0]<b&&r[1]>a); if(!hits.length) continue;
+      let node=t, base=a;
+      for(const r of hits){
+        const s=Math.max(r[0],base)-base, e=Math.min(r[1],b)-base; if(e<=s) continue;
+        const mid=s>0?node.splitText(s):node; const rest=mid.splitText(e-s);
+        if(mid.data.trim()!==''||mid.data.length){ const m=document.createElement('mark'); m.className='ua-hl'; mid.parentNode.insertBefore(m,mid); m.appendChild(mid); }
+        node=rest; base+=e;
+      }
+    }
+  }
+  let busy=false;
+  function applyTo(el,k){
+    const h=S.hl[k], n=S.note[k], sig=k+'|'+(h?JSON.stringify(h):'')+'|'+(n||'');
+    if(el.dataset.uaSig===sig) return;
+    busy=true;
+    unwrap(el);
+    if(h&&h.length) paint(el,h);
+    if(n){ el.classList.add('ua-note'); el.setAttribute('data-ua-note',n); } else { el.classList.remove('ua-note'); el.removeAttribute('data-ua-note'); }
+    el.dataset.uaSig=sig;
+    busy=false;
+  }
+  function clearEl(el){ busy=true; unwrap(el); el.classList.remove('ua-note'); el.removeAttribute('data-ua-note'); delete el.dataset.uaSig; busy=false; }
+  function scan(){
+    const keys=new Set([...Object.keys(S.hl),...Object.keys(S.note)]);
+    const lens=new Set([...keys].map(k=>+k.split(':')[0]));
+    document.querySelectorAll('[data-ua-sig]').forEach(el=>{ const k=hash(el.textContent); if(!keys.has(k)) clearEl(el); });
+    if(!keys.size) return;
+    const els=document.body.querySelectorAll('p,div,li,td,th,dd,dt,h1,h2,h3,h4,h5,h6,section,blockquote,label');
+    for(const el of els){
+      if(el.id==='ua-bar'||el.closest('#ua-bar')) continue;
+      const t=el.textContent; if(!lens.has(t.length)) continue;
+      const k=hash(t); if(keys.has(k)) applyTo(el,k);
+    }
+  }
+  let tm=null; const later=()=>{ clearTimeout(tm); tm=setTimeout(scan,180); };
+  new MutationObserver(ms=>{ if(busy) return; if(ms.every(m=>[...m.addedNodes,...m.removedNodes].every(n=>n.nodeType===1&&(n.classList.contains('ua-hl')||n.id==='ua-bar'))||m.target.id==='ua-bar')) return; later(); }).observe(document.body,{childList:true,subtree:true,characterData:true});
+  // 選択した範囲
+  let cur=null;
+  function readSel(){
+    const s=window.getSelection(); if(!s||s.rangeCount===0||s.isCollapsed) return null;
+    const r=s.getRangeAt(0); if(skip(r.commonAncestorContainer.nodeType===1?r.commonAncestorContainer:r.commonAncestorContainer.parentElement)) return null;
+    let el=blockOf(r.commonAncestorContainer); if(!el) return null;
+    while(el&&!(el.contains(r.startContainer)&&el.contains(r.endContainer))) el=blockOf(el.parentElement);
+    if(!el) return null;
+    const a=offsetIn(el,r.startContainer,r.startOffset), b=offsetIn(el,r.endContainer,r.endOffset);
+    if(a<0||b<=a) return null;
+    return {el,k:hash(el.textContent),a,b};
+  }
+  function show(on){ bar.classList.toggle('on',on); }
+  let st=null;
+  document.addEventListener('selectionchange',()=>{ clearTimeout(st); st=setTimeout(()=>{ const x=readSel(); if(x){ cur=x; show(true); } else { show(false); } },120); });
+  // マーカーを軽く押したときも、そのまとまりを対象にする
+  document.addEventListener('click',e=>{
+    const m=e.target.closest&&e.target.closest('mark.ua-hl'); if(!m) return;
+    const s=window.getSelection(); if(s&&!s.isCollapsed) return;
+    const el=blockOf(m); if(!el) return;
+    const a=offsetIn(el,m.firstChild,0), b=a+m.textContent.length;
+    cur={el,k:hash(el.textContent),a,b}; show(true);
+  },true);
+  bar.addEventListener('pointerdown',e=>{
+    const b=e.target.closest('button'); e.preventDefault(); if(!b||!cur) return;
+    const {el,k,a,b:z}=cur, act=b.dataset.a;
+    if(act==='mark'){ S.hl[k]=merge([...(S.hl[k]||[]),[a,z]]); }
+    else if(act==='erase'){
+      const o=[]; for(const r of (S.hl[k]||[])){ if(r[1]<=a||r[0]>=z) o.push(r); else { if(r[0]<a) o.push([r[0],a]); if(r[1]>z) o.push([z,r[1]]); } }
+      if(o.length) S.hl[k]=merge(o); else delete S.hl[k];
+    }
+    else if(act==='note'){
+      const v=prompt('コメント（空にすると消えます）',S.note[k]||''); if(v===null) return;
+      if(v.trim()) S.note[k]=v.trim(); else delete S.note[k];
+    }
+    save(); delete el.dataset.uaSig; applyTo(el,k);
+    const s=window.getSelection(); if(s) s.removeAllRanges(); cur=null; show(false);
+  });
+  scan();
+})();
+</script>
+<!--/ANNO-->
+</body>
 </html>
