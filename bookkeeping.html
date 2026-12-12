@@ -11891,17 +11891,26 @@ function ksGo(d){ const U=ksUnits(KOSHIKI[ksC]); let i=ksC, k=ksU+d; if(k<0){ if
 </script><!--/KOSHIKI--><!--ANNO-->
 <style>
 mark.ua-hl{background:rgba(255,222,70,.55);color:inherit;padding:0;border-radius:0}
+mark.ua-hl.ua-p{background:rgba(255,128,180,.42)}
+mark.ua-hl.ua-b{background:rgba(110,180,255,.40)}
+mark.ua-hl.ua-g{background:rgba(120,215,120,.42)}
 .ua-note::after{content:"✎ " attr(data-ua-note);display:block;margin:6px 0 2px;padding:6px 9px;border-left:3px solid #E07A2E;background:#FFF6EC;color:#8A3D00;font-size:13px;line-height:1.6;font-weight:500;white-space:pre-wrap;border-radius:0 4px 4px 0}
-#ua-bar{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:99999;display:none;gap:6px;padding:7px;background:#1F2A37;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.28)}
+#ua-bar{position:fixed;left:0;right:0;margin:0 auto;width:max-content;bottom:calc(14px + env(safe-area-inset-bottom));z-index:99999;display:none;gap:5px;padding:7px;max-width:calc(100vw - 16px);flex-wrap:wrap;justify-content:center;background:#1F2A37;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.28)}
 #ua-bar.on{display:flex}
-#ua-bar button{border:0;border-radius:8px;padding:10px 14px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;color:#1F2A37;background:#fff}
+#ua-bar button{border:0;border-radius:8px;padding:10px 11px;font-size:13.5px;white-space:nowrap;font-weight:700;cursor:pointer;font-family:inherit;color:#1F2A37;background:#fff}
 #ua-bar button.ua-mk{background:#FFE36E}
+#ua-bar button.ua-mk.ua-p{background:#FF9CC7}
+#ua-bar button.ua-mk.ua-b{background:#9CCBFF}
+#ua-bar button.ua-mk.ua-g{background:#A6E3A6}
 #ua-bar button.ua-x{background:#E5E7EB}
 #ua-bar button.ua-c{background:#FFD9B8}
 </style>
 <div id="ua-bar" role="toolbar" aria-label="マーカーとコメント">
-  <button type="button" class="ua-mk" data-a="mark">マーカー</button>
-  <button type="button" class="ua-x" data-a="erase">マーカーを消す</button>
+  <button type="button" class="ua-mk ua-y" data-a="mark" data-c="y">黄</button>
+  <button type="button" class="ua-mk ua-p" data-a="mark" data-c="p">ピンク</button>
+  <button type="button" class="ua-mk ua-b" data-a="mark" data-c="b">青</button>
+  <button type="button" class="ua-mk ua-g" data-a="mark" data-c="g">緑</button>
+  <button type="button" class="ua-x" data-a="erase">消す</button>
   <button type="button" class="ua-c" data-a="note">コメント</button>
 </div>
 <script>
@@ -11935,9 +11944,15 @@ mark.ua-hl{background:rgba(255,222,70,.55);color:inherit;padding:0;border-radius
   function unwrap(root){
     root.querySelectorAll('mark.ua-hl').forEach(m=>{ const p=m.parentNode; while(m.firstChild) p.insertBefore(m.firstChild,m); p.removeChild(m); p.normalize(); });
   }
+  // 範囲は [始め, 終わり, 色]。色は y（黄）・p（ピンク）・b（青）・g（緑）
+  const col=x=>x[2]||'y';
   function merge(r){
     r=r.filter(x=>x[1]>x[0]).sort((a,b)=>a[0]-b[0]); const o=[];
-    for(const x of r){ if(o.length&&x[0]<=o[o.length-1][1]) o[o.length-1][1]=Math.max(o[o.length-1][1],x[1]); else o.push([x[0],x[1]]); }
+    for(const x of r){ const l=o[o.length-1]; if(l&&x[0]<=l[1]&&col(l)===col(x)) l[1]=Math.max(l[1],x[1]); else o.push([x[0],x[1],col(x)]); }
+    return o;
+  }
+  function cut(r,a,z){
+    const o=[]; for(const x of (r||[])){ if(x[1]<=a||x[0]>=z) o.push(x); else { if(x[0]<a) o.push([x[0],a,col(x)]); if(x[1]>z) o.push([z,x[1],col(x)]); } }
     return o;
   }
   function paint(root,ranges){
@@ -11949,7 +11964,7 @@ mark.ua-hl{background:rgba(255,222,70,.55);color:inherit;padding:0;border-radius
       for(const r of hits){
         const s=Math.max(r[0],base)-base, e=Math.min(r[1],b)-base; if(e<=s) continue;
         const mid=s>0?node.splitText(s):node; const rest=mid.splitText(e-s);
-        if(mid.data.trim()!==''||mid.data.length){ const m=document.createElement('mark'); m.className='ua-hl'; mid.parentNode.insertBefore(m,mid); m.appendChild(mid); }
+        if(mid.data.trim()!==''||mid.data.length){ const m=document.createElement('mark'); m.className='ua-hl ua-'+col(r); mid.parentNode.insertBefore(m,mid); m.appendChild(mid); }
         node=rest; base+=e;
       }
     }
@@ -12006,9 +12021,9 @@ mark.ua-hl{background:rgba(255,222,70,.55);color:inherit;padding:0;border-radius
   bar.addEventListener('pointerdown',e=>{
     const b=e.target.closest('button'); e.preventDefault(); if(!b||!cur) return;
     const {el,k,a,b:z}=cur, act=b.dataset.a;
-    if(act==='mark'){ S.hl[k]=merge([...(S.hl[k]||[]),[a,z]]); }
+    if(act==='mark'){ S.hl[k]=merge([...cut(S.hl[k],a,z),[a,z,b.dataset.c||'y']]); }
     else if(act==='erase'){
-      const o=[]; for(const r of (S.hl[k]||[])){ if(r[1]<=a||r[0]>=z) o.push(r); else { if(r[0]<a) o.push([r[0],a]); if(r[1]>z) o.push([z,r[1]]); } }
+      const o=cut(S.hl[k],a,z);
       if(o.length) S.hl[k]=merge(o); else delete S.hl[k];
     }
     else if(act==='note'){
