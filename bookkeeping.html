@@ -12020,9 +12020,9 @@ function kcStep(){
   const n=Q.steps.length;
   document.getElementById('exp-entry-area').innerHTML=`
     <div class="kz-lab">${kcMk(kcEsc(it.h||''))}${n>1?`（${Q.s+1}／${n}）`:''}</div>
-    <div class="exp-swipe-wrap" id="exp-sw"></div>
     <div class="kz-fz" id="kz-fz"></div>
     <div class="kz-un" id="kz-un" onclick="kcPut('u')"><div class="exp-zone-label">使わない</div><div class="kz-unc" id="kz-unc"></div></div>
+    <div class="exp-swipe-wrap" id="exp-sw"></div>
     <button class="exp-undo-btn" id="exp-undo" onclick="kcUndo()" style="display:none;">↩ 取り消す</button>`;
   const sb=document.getElementById('ans-show-btn'); if(sb) sb.style.visibility='';
   kcRF(); kcCard();
