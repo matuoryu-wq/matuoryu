@@ -12441,7 +12441,7 @@ function kcRoad(){
   const Q=kcQ, cur=Q.steps[Q.s], A=Q.ans, amax=A[A.length-1], multi=A.length>1;
   const hs=Q.items.map((x,n)=>[x,n]).filter(([x,n])=>x.h&&(x.k!=='txt'||A.includes(n))&&n<=amax);
   if(hs.length<2) return '';
-  return `<div class="kz-road">${hs.map(([x,n])=>{ const cls=n===cur?'cur':(n<cur?'done':''); const ai=(Q.ansOrd||A).indexOf(n); const rv=n<cur&&x.k!=='txt'?kcPl(Q.z.L[x.li].r).match(/^△?@?[\d,.]+(?:\/\d+)?(?:円|個|kg|時間|％|ドル|株|年|か月|回|倍|%)?/):null; return `<span class="kz-rd ${cls}">${n<cur?'✓ ':''}${kcNB(kcPl(x.h).replace(/^【|】$/g,''))}${rv?`<span class="kz-rdv">＝${kcEsc(rv[0])}</span>`:''}${ai>=0?`<b class="kz-qv">（答え${multi?'①②③'[ai]:''}）</b>`:''}</span>`; }).join('<span class="kz-ra">→</span>')}</div>`;
+  return `<div class="kz-road">${hs.map(([x,n])=>{ const cls=n===cur?'cur':(n<cur?'done':''); const ai=(Q.ansOrd||A).indexOf(n); const rv=n<cur&&x.k!=='txt'?kcPl(Q.z.L[x.li].r).match(/^△?@?[\d,.]+(?:\/\d+)?(?:円|個|kg|時間|％|ドル|株|年|か月|回|倍|%)?/):null; return `<span class="kz-rd ${cls}">${n<cur?'✓ ':''}${kcNB(kcPl(x.h).replace(/^【|】$/g,''))}${rv?`<span class="kz-rdv">＝${kcEsc(rv[0])}</span>`:''}</span>`; }).join('<span class="kz-ra">→</span>')}</div>`;
 }
 // 資料（試算表など）は画面の下に固定。たたむと見出しだけになる
 function kcDock(open){
