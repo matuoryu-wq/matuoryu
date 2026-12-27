@@ -12335,7 +12335,9 @@ function kcFormBS(p,st){
     const i=R.bl[k-R.fa.length], jj=st.tf[i], cls=kcTCls(i,st), at=kcTAttr(i,st);
     return `<td class="kz-bit${e.ind?' kz-bin':''}${rs} ${cls}"${at}>${jj!=null?pre+kcWB(kcNB(lab(jj))):''}</td><td class="kz-am ${cls}"${at}>${jj!=null?kcFmt(val(lab(jj))):''}</td>`; };
   const ce2=(e,sd)=>{ const x=ce(e,sd); return e&&mk(e)?x.replace(/<td( colspan="\d+")? class="/g,'<td$1 class="kz-mk ').replace(/<td( colspan="\d+")? class="kz-mk /,'<td$1 class="kz-mk kz-mk1 '):x; };
-  const [L,R]=p.bsf; let h=''; for(let k=0;k<Math.max(L.length,R.length);k++) h+=`<tr>${ce2(L[k],'l')}${ce2(R[k],'r')}</tr>`;
+  // 資産合計と負債・純資産合計は、同じ最後の行にそろえる
+  const n=Math.max(p.bsf[0].length,p.bsf[1].length), pad=a=>a.length<n&&a.length&&a[a.length-1].t==='s'?a.slice(0,-1).concat(Array(n-a.length).fill(null),[a[a.length-1]]):a;
+  const L=pad(p.bsf[0]), R=pad(p.bsf[1]); let h=''; for(let k=0;k<n;k++) h+=`<tr>${ce2(L[k],'l')}${ce2(R[k],'r')}</tr>`;
   return `<div class="kz-cap">貸借対照表</div><table class="kc-d kz-bs kz-bsf kz-bsa">${h}</table>`;
 }
 // その他の問題：答えを書く表の名前で、式ごとに使った資料と答えの行
