@@ -376,7 +376,7 @@
     .sec-tabs-toggle { display:flex; align-items:center; gap:6px; cursor:pointer; user-select:none; font-size:12px; color:var(--muted); font-weight:600; margin-bottom:4px; }
     .sec-tabs-toggle-arrow { font-size:10px; transition:transform 0.2s; }
     .sec-tabs-wrap.collapsed .sec-tabs-toggle-arrow { transform:rotate(-90deg); }
-    .sec-tabs-wrap.collapsed .sec-tabs, .sec-tabs-wrap.collapsed .big-tabs { display:none; }
+    .sec-tabs-wrap.collapsed .sec-tabs { display:none; }
     .big-tabs { display:flex; gap:4px; margin-bottom:8px; }
     .big-btn { flex:1; border:1.5px solid var(--primary); background:#fff; color:var(--primary); border-radius:10px; padding:8px 2px; font-size:13px; font-weight:800; cursor:pointer; }
     .big-btn.active { background:var(--primary); color:#fff; }
@@ -873,15 +873,15 @@
 
 <div class="controls" id="controls-main">
   <div class="sec-tabs-wrap collapsed" id="sec-tabs-wrap">
-    <div class="sec-tabs-toggle" onclick="toggleSecTabs()">
-      <span class="sec-tabs-toggle-arrow">▼</span>
-      <span id="sec-tabs-toggle-label">分野を開く</span>
-    </div>
     <div class="big-tabs" id="big-tabs">
       <button class="big-btn" data-big="shogyo" onclick="setBig('shogyo')">商業簿記</button>
       <button class="big-btn" data-big="kogyo" onclick="setBig('kogyo')">工業簿記</button>
       <button class="big-btn" data-big="kako" onclick="setBig('kako')">過去問</button>
       <button class="big-btn" data-big="keisan" onclick="setBig('keisan')">計算問題</button>
+    </div>
+    <div class="sec-tabs-toggle" onclick="toggleSecTabs()">
+      <span class="sec-tabs-toggle-arrow">▼</span>
+      <span id="sec-tabs-toggle-label">分野を開く</span>
     </div>
     <div class="sec-tabs" id="sec-tabs">
       <button class="ctrl-btn grp-btn" data-big="shogyo" data-sec="big:shogyo" title="商業簿記のすべて" onclick="setSection('big:shogyo')">すべて</button>
