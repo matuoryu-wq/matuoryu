@@ -12567,7 +12567,7 @@ function kcCheck(revealed){
   const res=document.getElementById('exp-res');
   res.className=`exp-result ${ok?'ok':'ng'}`; res.style.display='block';
   const top=document.getElementById('kz-nxt'); if(top) top.innerHTML=(ok||revealed)?next+nq:'';
-  if(ok||revealed) res.innerHTML=`<div class="exp-res-hd">${ok?'⭕ 正解！':'📖 答え'}</div>${ans}${last?kcExpHtml():''}${checkBtnsHtml(q.id)}${next}${nq}`;
+  if(ok||revealed) res.innerHTML=`<div class="exp-res-hd">${ok?'⭕ 正解！':'📖 答え'}</div>${ans}${checkBtnsHtml(q.id)}${next}${nq}${last?kcExpHtml():''}`;
   else res.innerHTML=`<div class="exp-res-hd">❌ 不正解</div><div class="kz-ngm">赤い所をタップして入れ直すと、もう一度答え合わせをします。</div>${checkBtnsHtml(q.id)}`;
   if(last&&(ok||revealed)) kcDock(false);
   if(ok||revealed) kcShowRes();
