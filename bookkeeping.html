@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>簿記 仕訳練習アプリ</title>
   <style>
     :root {
@@ -16,6 +16,8 @@
       --radius: 14px;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    /* 二回押しても画面が拡大しないように */
+    *, *::before, *::after { touch-action: manipulation; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', sans-serif;
       background: var(--bg);
