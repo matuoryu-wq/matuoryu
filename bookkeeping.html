@@ -5283,7 +5283,6 @@ function expNextEntry(){
   expEntryIdx++;
   const res=document.getElementById('exp-res');
   if(res){ res.style.display='none'; res.innerHTML=''; }
-  document.getElementById('exp-entry-area').scrollIntoView({behavior:'smooth',block:'start'});
   loadExpEntry();
 }
 
@@ -6130,7 +6129,6 @@ function dispQuizGo(i){
 function dispQuizNext(){
   dispQuizIdx++;
   renderDispQuiz();
-  document.getElementById('exp-panel').scrollIntoView({behavior:'smooth',block:'start'});
 }
 
 function renderDispQuizFinish(){
@@ -12452,13 +12450,6 @@ function kcDock(open){
   kcDockSp();
 }
 function kcDockSp(){ const d=document.getElementById('kz-dock'), s=document.getElementById('kz-dsp'); if(d&&s) s.style.height=(d.offsetHeight+12)+'px'; }
-// 次に入れる所が資料に隠れていたら、見える所まで画面を動かす
-function kcKeepVis(){
-  const d=document.getElementById('kz-dock'); if(!d||kcLk()) return;
-  const t=document.querySelector('#kz-af .kz-tbk.nx')||document.querySelector('#kz-fz .kz-s:not(.full)'); if(!t) return;
-  const r=t.getBoundingClientRect(), top=d.getBoundingClientRect().top;
-  if(r.bottom>top-8) scrollBy({top:r.bottom-top+16,behavior:'smooth'}); else if(r.top<8) scrollBy({top:r.top-Math.max(8,(top-r.height)/2),behavior:'smooth'});
-}
 function kcCenter(){
   document.querySelectorAll('.kz-tw').forEach(w=>{ const W=w.clientWidth; w.querySelectorAll('.kz-tblk').forEach(b=>{ b.style.marginLeft='0'; b.style.marginLeft=Math.max(32,Math.round((W-b.offsetWidth)/2))+'px'; }); });
 }
@@ -12526,7 +12517,7 @@ function kcPut(j,k){
   if(k==null){ k=Q.fill.indexOf(null); if(k<0){ const n=kcNextT(); if(n!=null) kcPutT(j,n); return; } }
   if(kcTLive()) Q.tf.forEach((x,i)=>{ if(x===j){ Q.tf[i]=null; Q.hist=Q.hist.filter(h=>h.t!==i); } });
   Q.fill[k]=j; Q.hist.push({k,j}); delete Q.ng[k]; kcRF();
-  if(kcDone()) kcCheck(false); else kcKeepVis();
+  if(kcDone()) kcCheck(false);
 }
 // 表の空欄に入れる（i を省くと、次の空欄）
 function kcPutT(j,i){
@@ -12536,7 +12527,7 @@ function kcPutT(j,i){
   Q.tf.forEach((x,i2)=>{ if(x===j){ Q.tf[i2]=null; Q.hist=Q.hist.filter(h=>h.t!==i2); } });
   Q.hist=Q.hist.filter(h=>h.t!==i);
   Q.tf[i]=j; Q.hist.push({t:i,j}); delete Q.tng[i]; kcRF();
-  if(kcDone()) kcCheck(false); else kcKeepVis();
+  if(kcDone()) kcCheck(false);
 }
 function kcTSlot(i){
   const Q=kcQ; if(!kcTLive()) return; kcUnres();
@@ -12604,19 +12595,12 @@ function kcGoNext(){
   const Q=kcQ; if(!kcLk()) return;
   if(Q.s<Q.steps.length-1) kcNext(); else if(expQIdx<expQuestions.length-1) expGoTo(expQIdx+1);
 }
-// 結果の欄の上の方が、下の資料に隠れずに見えるように
-function kcShowRes(){
-  const r=document.getElementById('exp-res'), d=document.getElementById('kz-dock'); if(!r) return;
-  const bt=d?d.getBoundingClientRect().top:innerHeight, t=r.getBoundingClientRect().top;
-  const h=Math.min(r.offsetHeight,220); if(t+h>bt-8) scrollBy({top:t+h-bt+8,behavior:'smooth'});
-}
-function kcRestart(){ const q=kcQ.q; kcLoad(q); const e=document.getElementById('exp-entry-area'); if(e) e.scrollIntoView({block:'start'}); }
+function kcRestart(){ kcLoad(kcQ.q); }
 function kcNext(){
   if(kcQ.s===0&&kcQ.res!=='ok'){ kcQ.tf=kcTCorrect(); kcQ.tng={}; }
   kcQ.s++;
   const res=document.getElementById('exp-res'); if(res){ res.style.display='none'; res.innerHTML=''; }
   kcStep();
-  document.getElementById('exp-entry-area').scrollIntoView({behavior:'smooth',block:'start'});
 }
 // 解説：大枠から小枠へ、番号と太字（色分けはしない）
 function kcExpHtml(){
