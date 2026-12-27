@@ -12331,6 +12331,7 @@ function kcAmt(p){ const V={}; p.d.forEach(r=>{ if(!r.h) V[kcPl(r.c[0])]=r.c[1];
 function kcFRow(no,lab,inn,out,ind,q,gl){ const G=x=>gl&&gl.includes(x)?' kz-glow':''; return `<tr class="${q?'kz-fq':''} kz-fi${ind}"><td class="kz-fno">${no}</td><td class="${G('l')}">${lab?kcNB(lab):''}</td><td class="kz-am kz-fin${G('i')}">${kcEsc(inn||'')}</td><td class="kz-am${q?' kz-qv':''}${G('o')}">${kcEsc(out||'')}</td></tr>`; }
 // いま入れようとしている式の枠の科目（表のどこが光るかを決める）
 function kcGlowT(){
+  return null; // 次に入れる科目のマスは光らせない（答えがわかってしまうため）
   const Q=kcQ; if(kcLk()||!Q.fill) return null;
   const k=(Q.sel&&Q.sel.k!=null)?Q.sel.k:Q.fill.indexOf(null); if(k<0||Q.fill[k]!=null) return null;
   const j=kcCanon(Q.items[Q.steps[Q.s]].li)[k]; return j==null?null:kcPl(Q.z.c[j][0]);
@@ -12347,7 +12348,7 @@ function kcStepRefs(){
 function kcFormPL(p,st){
   const ZN={'売上総利益':'gp','営業利益':'op','経常利益':'oi','税引前当期純利益':'pt','法人税等':'np','当期純利益':'np'};
   const cz=(kcQ.steps&&!kcFinal())?ZN[kcPl(kcQ.items[kcQ.steps[kcQ.s]].h||'').replace(/^【|】$/g,'')]:null;
-  let zn='gp'; const M=r=>zn===cz?r.replace(/<tr class="/g,'<tr class="kz-mk '):r;
+  let zn='gp'; const M=r=>r; // 使う行の印は付けない
   const SR0=kcStepRefs(), CN=SR0?SR0.name:null, CR=(r,nm)=>nm===CN?r.replace('<tr class="','<tr class="kz-now '):r;
   const Q=kcQ, z=Q.z, F=p.form, V=kcAmt(p), ord=kcPlaced(), on=new Set(ord), y=a=>kcYen(V[a]), lab=j=>kcPl(z.c[j][0]);
   const NL=new Set(Q.tb.flatMap(t=>t.acc).map(lab));
@@ -12398,7 +12399,7 @@ function kcFormBS(p,st){
   const cnt={}, gw=kcGlowT(), SR=kcStepRefs();
   const hit=g=>SR&&G[g].some(a=>SR.accs.has(a));
   const HM=new Map(); p.bsf.forEach(side=>{ let h1=null,h2=null; side.forEach(e=>{ if(e.t==='h1'){ h1=e; h2=null; HM.set(e,new Set()); } else if(e.t==='h2'){ h2=e; HM.set(e,new Set()); } else if(e.t==='i'){ if(h1) HM.get(h1).add(e.g); if(h2) HM.get(h2).add(e.g); } }); });
-  const mk=e=>{ if(!SR) return false; if(e.t==='i') return hit(e.g); if(e.t==='h1'||e.t==='h2') return [...(HM.get(e)||[])].some(hit); if(e.t==='s') return e.x===SR.name||SR.refs.has(e.x); return false; };
+  const mk=e=>{ return false; if(!SR) return false; if(e.t==='i') return hit(e.g); if(e.t==='h1'||e.t==='h2') return [...(HM.get(e)||[])].some(hit); if(e.t==='s') return e.x===SR.name||SR.refs.has(e.x); return false; };
   const ce=(e,sd)=>{ const rs=sd==='r'?' kz-rs':'';
     if(!e) return `<td class="${rs}"></td><td class="kz-am"></td>`;
     if(e.t==='h0') return `<td colspan="2" class="kz-bh0${rs}">${kcEsc(e.x)}</td>`;
@@ -12419,6 +12420,7 @@ function kcFormBS(p,st){
 
 // 本来の様式の表（仕訳・勘定・精算表など）。マスは資料（j）か式の答え（r）か文字
 function kcGlowJ(){
+  return null; // 次に入れる資料のマスは光らせない（答えがわかってしまうため）
   const Q=kcQ; if(kcLk()||!Q.fill) return null;
   const k=(Q.sel&&Q.sel.k!=null)?Q.sel.k:Q.fill.indexOf(null); if(k<0||Q.fill[k]!=null) return null;
   const j=kcCanon(Q.items[Q.steps[Q.s]].li)[k]; return j==null?null:j;
@@ -12432,35 +12434,38 @@ function kcFormSpec(p){
     else if(si===Q.s&&Q.fill) Q.fill.forEach(j=>{ if(j!=null) used.add(j); }); });
   const cl=SR?Q.items[SR.n].li:null, cj=new Set(cl!=null?kcCanon(cl):[]);
   const refL=new Set(); if(SR) Q.items.forEach(it=>{ if(it.li!=null&&SR.refs.has(kcPl(it.h||'').replace(/^【|】$/g,''))) refL.add(it.li); });
-  const cell=c=>{
+  // 資料を入れるマスのすぐ左の科目名は、その資料を入れるまで書かない（使う資料がわからないように）
+  const hid=(rc,i)=>{ const c=rc[i], nx=rc[i+1]; const txt=typeof c==='string'?c:(c&&typeof c==='object'&&c.x!=null&&!c.h&&c.j==null&&c.r==null&&!c.am?c.x:null); return !!txt&&!!nx&&typeof nx==='object'&&nx.j!=null&&!nx.p&&!nx.l&&!used.has(nx.j); };
+  const cell=(c,hd)=>{
     if(typeof c==='string') c={x:c};
     const a=[]; let v='', k=['kz-sc'];
     if(c.cs) a.push(`colspan="${c.cs}"`); if(c.rs) a.push(`rowspan="${c.rs}"`);
     if(c.j!=null){ k.push('kz-am'); if(c.p||used.has(c.j)) v=c.l?kcNB(kcPl(z.c[c.j][0])):(c.ng?'△':'')+kcEsc(c.abs?String(z.c[c.j][2]).replace(/^△/,''):z.c[c.j][2]); if(c.l) k=k.filter(x=>x!=='kz-am'); if(c.j===gj) k.push('kz-glow'); }
     else if(c.r!=null){ k.push('kz-am'); const n=li2n[c.r], dn=n!=null&&kcItemDone(n);
       if(dn) v=(c.ng?'△':'')+kcEsc(kcRv(z.L[c.r],c.abs)); else if(n!=null&&Q.ans.includes(n)) { v='？'; k.push('kz-qv'); } }
-    else { v=c.x?kcWB(kcNB(c.x)):''; if(c.am) k.push('kz-am'); }
+    else { v=hd?'&nbsp;':(c.x?kcWB(kcNB(c.x)):''); if(c.am) k.push('kz-am'); }
     if(c.b) k.push('kz-sb'); if(c.k) k.push(c.k);
     if(ny&&!c.h) v=v.replace(/円/g,'');
     const tag=c.h?'th':'td';
+    if(v==='') v='&nbsp;'; // 空のマスでも行の高さを保つ
     return `<${tag} ${a.join(' ')} class="${k.join(' ')}">${v}</${tag}>`;
   };
   // 貸借対照表のように左右に分かれた表は、当たった側の半分だけ印を付ける
   const half=(r,t)=>{ if(!/bs/.test(t.k||'')) return null; let col=0; const side=r.map(c=>{ const s=col<2?0:1; col+=(typeof c==='object'&&c.cs)?c.cs:1; return s; });
     const hit=[false,false], now=[false,false];
-    r.forEach((c,i)=>{ if(typeof c!=='object') return; const h=(c.j!=null&&cj.has(c.j))||(c.r!=null&&(c.r===cl||refL.has(c.r))); if(h) hit[side[i]]=true; if(c.r!=null&&c.r===cl) now[side[i]]=true; });
+    r.forEach((c,i)=>{ if(typeof c!=='object') return; const h=c.r!=null&&c.r===cl; if(h) hit[side[i]]=true; if(c.r!=null&&c.r===cl) now[side[i]]=true; });
     return {side,hit,now}; };
   const rowc=r=>{ let mk=false, now=false;
-    r.forEach(c=>{ if(typeof c!=='object') return; if(c.j!=null&&cj.has(c.j)) mk=true; if(c.r!=null&&(c.r===cl||refL.has(c.r))) mk=true; if(c.r!=null&&c.r===cl) now=true; });
+    r.forEach(c=>{ if(typeof c!=='object') return; if(c.r!=null&&c.r===cl){ mk=true; now=true; } });
     return (mk?' kz-mk':'')+(now?' kz-now':''); };
   let ny=false;
-  return p.fm.map(t=>{ ny=/ws/.test(t.k||''); return t; }).map(t=>{ ny=/ws/.test(t.k||''); return `<div class="kz-spw">${t.cap?`<div class="kz-cap">${kcNB(t.cap)}</div>`:''}<div class="kz-spx"><table class="kc-d kz-sp${t.k?' kz-sp-'+t.k:''}${t.s?' kz-spsm':''}"${t.w?` style="min-width:${t.w}px"`:''}>${t.rows.map(r=>{ const rc=r.c||r, H=half(rc,t); if(!H) return `<tr class="${(r.k||'')+rowc(rc)}">${rc.map(cell).join('')}</tr>`; let f=[true,true]; return `<tr class="${r.k||''}">${rc.map((c,i)=>{ let x=cell(c); const s=H.side[i]; const add=(H.hit[s]?' kz-mkc'+(f[s]?' kz-mkc1':''):'')+(H.now[s]?' kz-nowc':'')+(s===1&&f[1]?' kz-bsr':''); f[s]=false; return add?x.replace(/class="/,'class="'+add.trim()+' '):x; }).join('')}</tr>`; }).join('')}</table></div></div>`; }).join('');
+  return p.fm.map(t=>{ ny=/ws/.test(t.k||''); return t; }).map(t=>{ ny=/ws/.test(t.k||''); return `<div class="kz-spw">${t.cap?`<div class="kz-cap">${kcNB(t.cap)}</div>`:''}<div class="kz-spx"><table class="kc-d kz-sp${t.k?' kz-sp-'+t.k:''}${t.s?' kz-spsm':''}"${t.w?` style="min-width:${t.w}px"`:''}>${t.rows.map(r=>{ const rc=r.c||r, H=half(rc,t); if(!H) return `<tr class="${(r.k||'')+rowc(rc)}">${rc.map((c,i)=>cell(c,hid(rc,i))).join('')}</tr>`; let f=[true,true]; return `<tr class="${r.k||''}">${rc.map((c,i)=>{ let x=cell(c,hid(rc,i)); const s=H.side[i]; const add=(H.hit[s]?' kz-mkc'+(f[s]?' kz-mkc1':''):'')+(H.now[s]?' kz-nowc':'')+(s===1&&f[1]?' kz-bsr':''); f[s]=false; return add?x.replace(/class="/,'class="'+add.trim()+' '):x; }).join('')}</tr>`; }).join('')}</table></div></div>`; }).join('');
 }
 // その他の問題：答えを書く表の名前で、式ごとに使った資料と答えの行
 function kcFormGen(st){
   const Q=kcQ, z=Q.z, g=Q.g, A=Q.ans||[], amax=A.length?A[A.length-1]:Q.items.length-1, fin=kcFinal();
   const nm=g.wh?g.wh[0]:'', title=(!nm||nm==='計算のみ')?'計算の表':nm;
-  let h=''; const SR=kcStepRefs(), M=(r,on)=>on?r.replace(/<tr class="/g,'<tr class="kz-mk '):r;
+  let h=''; const SR=kcStepRefs(), M=(r,on)=>r; // 使う行の印は付けない
   Q.items.forEach((it,n)=>{
     if(it.k==='txt'||n>amax) return;
     const isA=A.includes(n), done=kcItemDone(n), l=z.L[it.li], cur=!!SR&&SR.n===n;
