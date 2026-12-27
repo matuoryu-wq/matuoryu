@@ -872,10 +872,10 @@
 </div>
 
 <div class="controls" id="controls-main">
-  <div class="sec-tabs-wrap" id="sec-tabs-wrap">
+  <div class="sec-tabs-wrap collapsed" id="sec-tabs-wrap">
     <div class="sec-tabs-toggle" onclick="toggleSecTabs()">
       <span class="sec-tabs-toggle-arrow">▼</span>
-      <span id="sec-tabs-toggle-label">分野を隠す</span>
+      <span id="sec-tabs-toggle-label">分野を開く</span>
     </div>
     <div class="big-tabs" id="big-tabs">
       <button class="big-btn" data-big="shogyo" onclick="setBig('shogyo')">商業簿記</button>
@@ -1641,7 +1641,7 @@ function toggleSecTabs(){
   const wrap = document.getElementById('sec-tabs-wrap');
   const label = document.getElementById('sec-tabs-toggle-label');
   const collapsed = wrap.classList.toggle('collapsed');
-  label.textContent = collapsed ? '分野を表示' : '分野を隠す';
+  label.textContent = collapsed ? '分野を開く' : '分野を隠す';
   // 分野と一緒に「表示方法」も隠す
   document.getElementById('view-mode-row').style.display = (collapsed || bigFilter==='riron' || bigFilter==='kanjo' || bigFilter==='kako') ? 'none' : 'flex';
 }
