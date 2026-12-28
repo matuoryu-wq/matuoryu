@@ -11517,6 +11517,8 @@ let bigFilter = 'shogyo';
 const BIG_DEFAULT = {shogyo:'big:shogyo', kogyo:'big:kogyo', kyu1:'chap:1級'};
 function setBig(big){
   bigFilter = big;
+  // タブを押したら分野は隠す
+  { const _w=document.getElementById('sec-tabs-wrap'), _l=document.getElementById('sec-tabs-toggle-label'); if(_w) _w.classList.add('collapsed'); if(_l) _l.textContent='分野を開く'; }
   { const _cb = document.getElementById('chap-lec-bar'); if(_cb) _cb.style.display = 'none'; }
   document.querySelectorAll('.big-btn').forEach(b=>b.classList.toggle('active', b.dataset.big===big));
   if(big==='riron') buildRironTabs();
